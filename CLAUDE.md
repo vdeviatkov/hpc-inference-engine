@@ -76,4 +76,4 @@ See `docs/ROADMAP.md`. Work strictly phase by phase; a phase starts only when th
 phase's exit criteria pass.
 
 ## Current phase
-Phase 1 — Reference harness. Step 1 (pinned fetch) done; next: tiny model + HF→GGUF conversion.
+Phase 1 — Reference harness. Tiny and SmolLM2 GGUF conversion and FP32 fixtures implemented. Verify CI before Phase 2.

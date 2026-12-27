@@ -1,4 +1,10 @@
-# Pinned dependencies of the reference harness. Each step adds only what it uses;
-# torch / transformers / gguf / numpy arrive with the conversion and dump steps.
-#   .venv/bin/pip install -r scripts/reference/requirements.txt -e scripts/reference
+# gguf is imported from the pinned llama.cpp checkout by the converter.
 pytest==9.2.0
+torch==2.11.0
+transformers==4.57.6
+numpy==2.4.2 ; python_version >= "3.14"
+numpy==2.2.6 ; python_version < "3.14"
+sentencepiece==0.2.1
+protobuf==6.33.5
+safetensors==0.7.0
+tokenizers==0.22.2

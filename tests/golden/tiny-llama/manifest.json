@@ -1,0 +1,124 @@
+{
+  "model": "tiny-llama",
+  "weights_sha256": "bdf61b07551c6f30bf795e8257b5ad29efa35495cc6f836f7587f26644f2c5af",
+  "cases": [
+    {
+      "prompt": "Hello world!",
+      "input_ids": [
+        1,
+        279,
+        265,
+        274,
+        280,
+        279,
+        287,
+        276,
+        273,
+        288
+      ],
+      "greedy_ids": [
+        124,
+        82,
+        9,
+        82
+      ],
+      "tensors": {
+        "embedding": {
+          "offset": 0,
+          "shape": [
+            10,
+            32
+          ]
+        },
+        "layer.0": {
+          "offset": 1280,
+          "shape": [
+            10,
+            32
+          ]
+        },
+        "layer.1": {
+          "offset": 2560,
+          "shape": [
+            10,
+            32
+          ]
+        },
+        "norm": {
+          "offset": 3840,
+          "shape": [
+            10,
+            32
+          ]
+        },
+        "logits": {
+          "offset": 5120,
+          "shape": [
+            10,
+            320
+          ]
+        }
+      }
+    },
+    {
+      "prompt": "The quick fox",
+      "input_ids": [
+        1,
+        279,
+        301,
+        259,
+        279,
+        313,
+        286,
+        307,
+        268,
+        279,
+        271,
+        317
+      ],
+      "greedy_ids": [
+        127,
+        127,
+        127,
+        127
+      ],
+      "tensors": {
+        "embedding": {
+          "offset": 17920,
+          "shape": [
+            12,
+            32
+          ]
+        },
+        "layer.0": {
+          "offset": 19456,
+          "shape": [
+            12,
+            32
+          ]
+        },
+        "layer.1": {
+          "offset": 20992,
+          "shape": [
+            12,
+            32
+          ]
+        },
+        "norm": {
+          "offset": 22528,
+          "shape": [
+            12,
+            32
+          ]
+        },
+        "logits": {
+          "offset": 24064,
+          "shape": [
+            12,
+            320
+          ]
+        }
+      }
+    }
+  ]
+}

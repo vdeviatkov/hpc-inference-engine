@@ -59,11 +59,15 @@ jobs:
           cache-dependency-path: scripts/reference/requirements.txt
 
       - name: Install
-        run: pip install -r scripts/reference/requirements.txt -e scripts/reference
+        run: |
+          pip install --index-url https://download.pytorch.org/whl/cpu torch==2.11.0
+          pip install -r scripts/reference/requirements.txt -e scripts/reference
 
       - name: pytest
         working-directory: scripts/reference
         run: pytest -q
+        env:
+          HIE_TEST_CONVERSION: "1"
 
   lint:
     name: format + clang-tidy

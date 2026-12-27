@@ -36,6 +36,16 @@ def _cmd_fetch(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_prepare(args: argparse.Namespace) -> int:
+    import torch
+
+    from hie_ref.golden import prepare
+
+    torch.set_num_threads(1)
+    prepare(args.model)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m hie_ref", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -44,6 +54,12 @@ def main(argv: list[str] | None = None) -> int:
     fetch.add_argument("--model", action="append", help="model name (repeatable; default: all)")
     fetch.add_argument("--no-converter", action="store_true", help="skip the llama.cpp converter")
     fetch.set_defaults(func=_cmd_fetch)
+
+    prepare = commands.add_parser("prepare", help="convert to FP32 GGUF and dump reference data")
+    prepare.add_argument(
+        "--model", choices=["tiny-llama", *load_registry().models], default="tiny-llama"
+    )
+    prepare.set_defaults(func=_cmd_prepare)
 
     args = parser.parse_args(argv)
     return args.func(args)

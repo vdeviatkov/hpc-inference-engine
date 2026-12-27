@@ -3,7 +3,7 @@
 A from-scratch, architecture-agnostic LLM inference engine in modern C++ — in the spirit of
 [llama.cpp](https://github.com/ggml-org/llama.cpp), built to be read, measured, and understood.
 
-> **Status: Phase 0 (foundation).** Nothing runs a model yet. See the [roadmap](docs/ROADMAP.md).
+> **Status: Phase 1 (reference harness).** Python generates test data. C++ inference is still ahead. See the [roadmap](docs/ROADMAP.md).
 
 ## Goals
 
@@ -39,13 +39,24 @@ cmake --preset tidy && cmake --build --preset tidy                       # clang
 ### Reference harness
 
 Golden data for tests comes from a Python harness in [scripts/reference](scripts/reference).
-All of its inputs (HF checkpoints and the llama.cpp GGUF converter) are pinned to exact
-revisions in [models.toml](scripts/reference/models.toml) and verified by sha256.
+The harness verifies downloaded checkpoint files by SHA-256 and checks the llama.cpp
+converter against its pinned Git commit in [models.toml](scripts/reference/models.toml).
 
 ```sh
 .venv/bin/pip install -r scripts/reference/requirements.txt -e scripts/reference
-.venv/bin/python -m hie_ref fetch      # -> models/ and .cache/ (both git-ignored)
+.venv/bin/python -m hie_ref prepare                      # synthetic two-layer Llama
+.venv/bin/python -m hie_ref prepare --model smollm2-135m # real checkpoint
+HIE_TEST_CONVERSION=1 .venv/bin/python -m pytest -q scripts/reference
 ```
+
+Each command to `prepare` fetches missing inputs and writes `models/<name>.gguf` and
+`models/golden/<name>/`. Set `HIE_MODELS_DIR` to override the output root. The first run
+needs network access for the converter. To prefetch all inputs, use `python -m hie_ref fetch`.
+
+The [tiny fixture](tests/golden/tiny-llama) is the regression baseline. Running
+`prepare` leaves it untouched. To intentionally refresh it, review and copy both files
+from `models/golden/tiny-llama/`. Omit `HIE_TEST_CONVERSION` to test offline without
+a converter checkout. See [the fixture format](docs/adr/0004-reference-fixtures.md).
 
 Design decisions are recorded in [docs/adr](docs/adr).
 
