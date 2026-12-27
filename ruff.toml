@@ -1,0 +1,18 @@
+target-version = "py311"
+line-length = 100
+extend-exclude = [".cache", "models", "build"]
+
+[lint]
+select = [
+  "E", "W",  # pycodestyle
+  "F",       # pyflakes
+  "I",       # isort
+  "B",       # bugbear
+  "UP",      # pyupgrade
+  "SIM",     # simplify
+  "PTH",     # prefer pathlib
+  "RUF",
+]
+
+[lint.isort]
+known-first-party = ["hie_ref"]

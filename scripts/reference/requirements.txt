@@ -1,0 +1,4 @@
+# Pinned dependencies of the reference harness. Each step adds only what it uses;
+# torch / transformers / gguf / numpy arrive with the conversion and dump steps.
+#   .venv/bin/pip install -r scripts/reference/requirements.txt -e scripts/reference
+pytest==9.2.0

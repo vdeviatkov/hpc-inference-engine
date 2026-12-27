@@ -46,6 +46,25 @@ jobs:
       - name: Configure, build, test
         run: cmake --workflow --preset ${{ matrix.preset }}
 
+  reference:
+    name: reference harness (python)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: scripts/reference/requirements.txt
+
+      - name: Install
+        run: pip install -r scripts/reference/requirements.txt -e scripts/reference
+
+      - name: pytest
+        working-directory: scripts/reference
+        run: pytest -q
+
   lint:
     name: format + clang-tidy
     runs-on: ubuntu-24.04
@@ -65,6 +84,11 @@ jobs:
         run: scripts/format.sh --check
         env:
           CLANG_FORMAT: clang-format
+
+      - name: ruff
+        run: |
+          ruff check .
+          ruff format --check .
 
       - name: clang-tidy
         env:

@@ -36,6 +36,17 @@ export PATH="$PWD/.venv/bin:$PATH"
 cmake --preset tidy && cmake --build --preset tidy                       # clang-tidy
 ```
 
+### Reference harness
+
+Golden data for tests comes from a Python harness in [scripts/reference](scripts/reference).
+All of its inputs (HF checkpoints and the llama.cpp GGUF converter) are pinned to exact
+revisions in [models.toml](scripts/reference/models.toml) and verified by sha256.
+
+```sh
+.venv/bin/pip install -r scripts/reference/requirements.txt -e scripts/reference
+.venv/bin/python -m hie_ref fetch      # -> models/ and .cache/ (both git-ignored)
+```
+
 Design decisions are recorded in [docs/adr](docs/adr).
 
 ## Model coverage
