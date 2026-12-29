@@ -44,6 +44,10 @@ perf.data*
 callgrind.out.*
 /bench/results/tmp/
 
+# Local project notes and guide
+[Cc][Ll][Aa][Uu][Dd][Ee].md
+guide.html
+
 # --- Editors / IDEs ----------------------------------------------------------
 /.idea/
 /.vscode/
