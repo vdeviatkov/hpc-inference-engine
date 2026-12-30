@@ -3,7 +3,7 @@
 A from-scratch, architecture-agnostic LLM inference engine in modern C++ — in the spirit of
 [llama.cpp](https://github.com/ggml-org/llama.cpp), built to be read, measured, and understood.
 
-> **Status: Phase 2 (tensor core in progress).** Python generates test data. C++ inference is still ahead. See the [roadmap](docs/ROADMAP.md).
+> **Status: GGUF loading in progress.** The C++ reader parses little-endian GGUF v3 headers and metadata. C++ inference is still ahead. See the [roadmap](docs/ROADMAP.md).
 
 ## Goals
 
