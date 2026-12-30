@@ -1,7 +1,7 @@
 configure_file("${PROJECT_SOURCE_DIR}/include/hie/version.hpp.in"
                "${PROJECT_BINARY_DIR}/generated/include/hie/version.hpp" @ONLY)
 
-add_library(hie core/arena.cpp core/build_info.cpp)
+add_library(hie core/arena.cpp core/build_info.cpp core/mapped_file.cpp)
 add_library(hie::hie ALIAS hie)
 
 target_include_directories(
