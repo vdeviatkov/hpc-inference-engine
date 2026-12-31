@@ -8,7 +8,8 @@ add_executable(hie-unit-tests
   unit/build_info_test.cpp
   unit/gguf_test.cpp
   unit/mapped_file_test.cpp
-  unit/tensor_view_test.cpp)
+  unit/tensor_view_test.cpp
+  unit/vocabulary_test.cpp)
 target_link_libraries(hie-unit-tests PRIVATE hie::hie GTest::gtest_main)
 
 hie_configure_target(hie-unit-tests)

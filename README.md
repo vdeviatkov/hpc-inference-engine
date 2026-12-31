@@ -46,6 +46,15 @@ Keep the mapping alive and unchanged while using borrowed strings or tensors.
 The reader supports F32, F16, BF16 and I32. For metadata alone, use
 `hie::read_gguf_header`, which skips the tensor directory and data.
 
+## Looking up token IDs
+
+Construct `hie::Vocabulary` from `model.header` or directly from
+`hie::read_gguf_header(file.bytes())`. Include `hie/vocabulary.hpp` and keep
+the mapping alive. Use `vocab.at(id)` for a token and `vocab.find(piece)` for
+an exact match. A missing piece returns `std::nullopt`. Call
+`vocab.with_boundaries(ids)` once on an unframed sequence to apply configured
+BOS and EOS markers. Text segmentation is still pending.
+
 ## Development
 
 ```sh
