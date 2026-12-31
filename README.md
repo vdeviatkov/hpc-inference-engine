@@ -3,7 +3,7 @@
 A from-scratch, architecture-agnostic LLM inference engine in modern C++ — in the spirit of
 [llama.cpp](https://github.com/ggml-org/llama.cpp), built to be read, measured, and understood.
 
-> **Status: GGUF loading in progress.** The C++ reader parses little-endian GGUF v3 headers and metadata. C++ inference is still ahead. See the [roadmap](docs/ROADMAP.md).
+> **Status: GGUF loading in progress.** The C++ reader exposes metadata and zero-copy dense weights from little-endian GGUF v3 files. C++ inference is still ahead. See the [roadmap](docs/ROADMAP.md).
 
 ## Goals
 
@@ -25,6 +25,26 @@ cmake --workflow --preset release      # configure, build, test
 
 Other presets: `debug`, `relwithdebinfo`, `native`, `asan`, `tsan`, `tidy` (see
 [CMakePresets.json](CMakePresets.json)).
+
+## Reading model weights
+
+```cpp
+#include "hie/gguf.hpp"
+#include "hie/mapped_file.hpp"
+
+void inspect_embeddings() {
+  const hie::MappedFile file("models/tiny-llama.gguf");
+  const auto model = hie::read_gguf(file.bytes());
+  const auto& embeddings = model.tensors.at("token_embd.weight");
+  // embeddings.shape() is [vocabulary size, embedding width].
+  // Use embeddings here while file and model are alive.
+  (void)embeddings;
+}
+```
+
+Keep the mapping alive and unchanged while using borrowed strings or tensors.
+The reader supports F32, F16, BF16 and I32. For metadata alone, use
+`hie::read_gguf_header`, which skips the tensor directory and data.
 
 ## Development
 

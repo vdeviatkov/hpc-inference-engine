@@ -1,5 +1,7 @@
 #include "hie/gguf.hpp"
 
+#include <array>
+#include <initializer_list>
 #include <stdexcept>
 #include <string>
 
@@ -11,9 +13,9 @@ namespace {
 struct FixtureBytes {
   std::string data = "GGUF";
 
-  explicit FixtureBytes(std::uint64_t count = 1) {
+  explicit FixtureBytes(std::uint64_t count = 1, std::uint64_t tensors = 21) {
     u32(3);
-    u64(21);
+    u64(tensors);
     u64(count);
   }
 
@@ -34,9 +36,122 @@ struct FixtureBytes {
     text(key);
     u32(tag);
   }
-  auto bytes() const { return std::as_bytes(std::span(data)); }
+  void tensor(std::string_view name, std::initializer_list<std::uint64_t> shape, std::uint32_t type,
+              std::uint64_t offset) {
+    text(name);
+    u32(static_cast<std::uint32_t>(shape.size()));
+    for (auto extent : shape) {
+      u64(extent);
+    }
+    u32(type);
+    u64(offset);
+  }
+  void pad(std::size_t alignment = 32) {
+    data.append((alignment - data.size() % alignment) % alignment, '\0');
+  }
+  GgufFile load() const { return read_gguf(bytes()); }
+  std::span<const std::byte> bytes() const { return std::as_bytes(std::span(data)); }
   GgufHeader parse() const { return read_gguf_header(bytes()); }
 };
+
+TEST(GgufTest, MapsOutOfOrderWeightsWithoutCopying) {
+  FixtureBytes file(0, 2);
+  file.tensor("bias", {2}, 1, 32);
+  file.tensor("weight", {3, 2}, 0, 0);
+  file.pad();
+  const auto start = file.data.size();
+  file.data.append(32, '\0');
+  file.u32(42);
+  const auto model = file.load();
+  EXPECT_EQ(model.tensor_data_offset, start);
+  const auto& weights = model.tensors.at("weight");
+  EXPECT_EQ(weights.dtype(), DType::kF32);
+  ASSERT_EQ(weights.rank(), 2U);
+  EXPECT_EQ(weights.shape()[0], 2U);
+  EXPECT_EQ(weights.shape()[1], 3U);
+  EXPECT_EQ(weights.byte_strides()[0], 12U);
+  EXPECT_EQ(weights.storage().data(), file.bytes().data() + start);
+  EXPECT_EQ(weights.storage().size(), 24U);
+  const auto& bias = model.tensors.at("bias");
+  EXPECT_EQ(bias.dtype(), DType::kF16);
+  EXPECT_EQ(bias.storage().data(), file.bytes().data() + start + 32);
+  EXPECT_EQ(bias.storage().front(), std::byte{42});
+  EXPECT_EQ(bias.storage().size(), 4U);
+  for (std::size_t i = 0; i < file.data.size(); ++i) {
+    EXPECT_THROW(static_cast<void>(read_gguf(file.bytes().first(i))), std::runtime_error);
+  }
+}
+
+TEST(GgufTest, UsesCustomAlignmentAndDenseTypeCodes) {
+  FixtureBytes file(1, 2);
+  file.field("general.alignment", 4);
+  file.u32(24);
+  file.tensor("a", {1, 2, 3, 2}, 30, 0);
+  file.tensor("b", {1}, 26, 24);
+  file.pad(24);
+  file.data.append(28, '\0');
+  const auto model = file.load();
+  EXPECT_EQ(model.tensor_data_offset % 24, 0U);
+  EXPECT_EQ(model.tensors.at("a").dtype(), DType::kBF16);
+  EXPECT_EQ(model.tensors.at("a").storage().size(), 24U);
+  EXPECT_EQ(model.tensors.at("b").dtype(), DType::kI32);
+}
+
+TEST(GgufTest, RejectsInvalidAlignmentAndPadding) {
+  for (const auto alignment : {0U, 4U, 12U}) {
+    FixtureBytes file(1, 1);
+    file.field("general.alignment", 4);
+    file.u32(alignment);
+    file.tensor("x", {1}, 0, 0);
+    file.data.append(128, '\0');
+    EXPECT_THROW(file.load(), std::runtime_error);
+  }
+  FixtureBytes wrong(1, 0);
+  wrong.field("general.alignment", 5);
+  wrong.u32(32);
+  wrong.pad();
+  EXPECT_THROW(wrong.load(), std::runtime_error);
+  FixtureBytes file(0, 1);
+  file.tensor("x", {1}, 0, 0);
+  file.pad();
+  file.data.back() = 'x';
+  file.u32(42);
+  EXPECT_THROW(file.load(), std::runtime_error);
+}
+
+TEST(GgufTest, RejectsBadTensorDescriptors) {
+  const auto reject = [](std::string_view name, std::initializer_list<std::uint64_t> shape,
+                         std::uint32_t type) {
+    FixtureBytes file(0, 1);
+    file.tensor(name, shape, type, 0);
+    file.pad();
+    file.data.append(128, '\0');
+    EXPECT_THROW(file.load(), std::runtime_error);
+  };
+  reject("", {1}, 0);
+  reject(std::string(65, 'x'), {1}, 0);
+  reject("x", {1, 1, 1, 1, 1}, 0);
+  reject("x", {1, 0}, 0);
+  reject("x", {UINT64_MAX, 2}, 0);
+  reject("x", {32}, 2);
+}
+
+TEST(GgufTest, RejectsDuplicateNamesAndInvalidRanges) {
+  for (const std::uint64_t offset : std::array<std::uint64_t, 4>{0, 32, 65, UINT64_MAX - 31}) {
+    FixtureBytes file(0, 2);
+    file.tensor("a", {9}, 0, 0);
+    file.tensor("b", {1}, 0, offset);
+    file.pad();
+    file.data.append(128, '\0');
+    EXPECT_THROW(file.load(), std::runtime_error);
+  }
+  FixtureBytes duplicate(0, 2);
+  duplicate.tensor("x", {1}, 0, 0);
+  duplicate.tensor("x", {1}, 0, 32);
+  duplicate.pad();
+  duplicate.data.append(36, '\0');
+  EXPECT_THROW(duplicate.load(), std::runtime_error);
+}
 
 TEST(GgufTest, ReadsUnalignedFieldsAndBorrowsStrings) {
   FixtureBytes file(3);

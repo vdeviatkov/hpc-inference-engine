@@ -8,6 +8,8 @@
 #include <variant>
 #include <vector>
 
+#include "hie/tensor_view.hpp"
+
 namespace hie {
 
 // GGUF v3 metadata wire tags, distinct from tensor storage types.
@@ -47,5 +49,16 @@ struct GgufHeader {
 /// Reads only the little-endian v3 header and metadata. Keys and strings borrow
 /// bytes from the input. Throws std::runtime_error on malformed or unsupported input.
 [[nodiscard]] GgufHeader read_gguf_header(std::span<const std::byte> bytes);
+
+struct GgufFile {
+  GgufHeader header;
+  std::size_t tensor_data_offset;
+  std::map<std::string_view, ConstTensorView> tensors;
+};
+
+/// Reads a complete dense GGUF file. Keep the input alive and unchanged for
+/// all borrowed names, metadata and row-major tensor views. Throws
+/// std::runtime_error on invalid layouts or unsupported storage types.
+[[nodiscard]] GgufFile read_gguf(std::span<const std::byte> bytes);
 
 }  // namespace hie
